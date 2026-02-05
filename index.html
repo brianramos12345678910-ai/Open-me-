@@ -1,0 +1,166 @@
+index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Be My Valentine 💖</title>
+  <style>
+    :root { --bg1:#ff9a9e; --bg2:#fad0c4; }
+    body{
+      margin:0;
+      height:100vh;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    }
+
+    h1{ margin:0 0 22px; text-align:center; padding:0 16px; }
+
+    /* Buttons */
+    .buttons{
+      position: relative;
+      width: min(520px, 90vw);
+      height: 160px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      gap:20px;
+    }
+    button{
+      font-size: 20px;
+      padding: 15px 30px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      box-shadow: 0 8px 18px rgba(0,0,0,.12);
+      user-select:none;
+      touch-action: manipulation;
+    }
+    #yes{ background:#ff4d6d; color:#fff; z-index:2; }
+    #no{
+      background:#6c757d; color:#fff;
+      position:absolute;  /* so it can run away */
+      left: 55%;
+      top: 55%;
+      transform: translate(-50%, -50%);
+      z-index:3;
+    }
+
+    /* Floating hearts */
+    .heart{
+      position:absolute;
+      bottom:-40px;
+      font-size: 22px;
+      opacity: 0.9;
+      animation: floatUp linear forwards;
+      filter: drop-shadow(0 6px 6px rgba(0,0,0,.12));
+      pointer-events:none;
+      will-change: transform, opacity;
+    }
+    @keyframes floatUp{
+      0%   { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+      10%  { opacity: 0.95; }
+      100% { transform: translateY(-110vh) translateX(var(--drift)) scale(var(--scale)); opacity: 0; }
+    }
+
+    /* After "Yes" */
+    .yay{
+      text-align:center;
+      font-size: clamp(28px, 4vw, 46px);
+      padding: 0 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Will you be my Valentine? 💘</h1>
+
+  <div class="buttons" id="arena">
+    <button id="yes">Yes 💖</button>
+    <button id="no">No 😢</button>
+  </div>
+
+  <script>
+    const yesBtn = document.getElementById("yes");
+    const noBtn  = document.getElementById("no");
+    const arena  = document.getElementById("arena");
+
+    // Make the "No" button run away (mouse + touch)
+    function moveNoButton() {
+      const arenaRect = arena.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+
+      // Keep it inside the arena
+      const padding = 10;
+      const maxX = arenaRect.width - btnRect.width - padding;
+      const maxY = arenaRect.height - btnRect.height - padding;
+
+      const x = Math.random() * maxX + padding;
+      const y = Math.random() * maxY + padding;
+
+      noBtn.style.left = x + "px";
+      noBtn.style.top  = y + "px";
+      noBtn.style.transform = "none"; // since we position it directly
+    }
+
+    // Run away on hover / approach
+    noBtn.addEventListener("mouseenter", moveNoButton);
+    noBtn.addEventListener("touchstart", (e) => { e.preventDefault(); moveNoButton(); }, {passive:false});
+
+    // Optional: make it run away if the cursor gets close (extra evil 😈)
+    document.addEventListener("mousemove", (e) => {
+      const r = noBtn.getBoundingClientRect();
+      const cx = r.left + r.width/2;
+      const cy = r.top + r.height/2;
+      const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+      if (dist < 90) moveNoButton();
+    });
+
+    // Yes gets bigger each time they try "No" (works since No keeps moving)
+    let yesScale = 1;
+    function boostYes() {
+      yesScale += 0.12;
+      yesBtn.style.transform = `scale(${yesScale})`;
+    }
+    noBtn.addEventListener("mouseenter", boostYes);
+    noBtn.addEventListener("touchstart", boostYes, {passive:true});
+
+    // Click yes -> celebration screen
+    yesBtn.addEventListener("click", () => {
+      document.body.innerHTML = `<div class="yay">YAYYYY!! 💖🥰<br/>Happy Valentine’s Day 💕</div>`;
+    });
+
+    // Floating hearts generator
+    const heartEmojis = ["💖","💘","💝","💗","💓","💕","❤️"];
+    function spawnHeart() {
+      const heart = document.createElement("div");
+      heart.className = "heart";
+      heart.textContent = heartEmojis[Math.floor(Math.random()*heartEmojis.length)];
+
+      const left = Math.random() * 100; // vw
+      const duration = 4 + Math.random() * 4; // 4-8s
+      const drift = (Math.random() * 120 - 60) + "px"; // -60..60
+      const scale = (0.8 + Math.random() * 1.4).toFixed(2); // 0.8..2.2
+
+      heart.style.left = left + "vw";
+      heart.style.animationDuration = duration + "s";
+      heart.style.setProperty("--drift", drift);
+      heart.style.setProperty("--scale", scale);
+
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), duration * 1000);
+    }
+
+    // Start hearts
+    setInterval(spawnHeart, 220); // adjust for more/less hearts
+
+    // Place No button somewhere random on load
+    moveNoButton();
+  </script>
+</body>
+</html>
